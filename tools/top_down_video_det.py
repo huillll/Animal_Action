@@ -339,12 +339,13 @@ def imageflow_demo(predictor, vis_folder, current_time, args):
 
     os.makedirs(save_folder, exist_ok=True)
     if args.demo == "video":
-        save_path = os.path.join(save_folder, args.path.split("/")[-1])
+        basename = os.path.splitext(os.path.basename(args.path))[0] + "_out.avi"
+        save_path = os.path.join(save_folder, basename)
     else:
         save_path = os.path.join(save_folder, "camera.mp4")
     logger.info(f"video save_path is {save_path}")
     vid_writer = cv2.VideoWriter(
-        save_path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (int(width), int(height))
+        save_path, cv2.VideoWriter_fourcc(*"XVID"), fps, (int(width), int(height))
     )
 
     while True:

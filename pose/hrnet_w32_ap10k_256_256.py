@@ -1,4 +1,4 @@
-_base_ = ['/home/lyg/workspace/YOLOX/pose/ap10k.py']
+_base_ = ['ap10k.py']
 log_level = 'INFO'
 load_from = None
 resume_from = None

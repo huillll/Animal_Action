@@ -1,7 +1,7 @@
 README.md
 setup.py
-/home/lyg/workspace/AAction/yolox/layers/csrc/vision.cpp
-/home/lyg/workspace/AAction/yolox/layers/csrc/cocoeval/cocoeval.cpp
+F:/pig_action_recognition/Animal_Action/yolox/layers/csrc/vision.cpp
+F:/pig_action_recognition/Animal_Action/yolox/layers/csrc/cocoeval/cocoeval.cpp
 mmpose/__init__.py
 mmpose/deprecated.py
 mmpose/version.py
@@ -224,6 +224,8 @@ yolox/exp/build.py
 yolox/exp/yolox_base.py
 yolox/layers/__init__.py
 yolox/layers/fast_coco_eval_api.py
+yolox/layers/csrc/vision.cpp
+yolox/layers/csrc/cocoeval/cocoeval.cpp
 yolox/models/__init__.py
 yolox/models/darknet.py
 yolox/models/losses.py
