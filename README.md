@@ -12,7 +12,7 @@
 本项目是一个基于骨架关键点的**动物行为识别系统**，主要用于猪的行为分析。通过以下三个阶段实现：
 
 1. 🎯 **目标检测**: 使用 YOLOX 检测动物位置
-2. 🔍 **姿态估计**: 使用 HRNet 提取动物骨架关键点
+2. 🔍 **姿态估计**: 使用 HRNet 提取动物骨架关键点  
 3. 🧠 **行为识别**: 使用 ST-GCN 进行多帧骨架时序分析，识别行为类别
 
 ## 🎬 Demo
@@ -21,11 +21,13 @@
 
 ## 📋 支持的行为类别
 
-- 🐖 **Stand** - 站立
-- 🚶 **Walk** - 行走  
-- 🏃 **Run** - 奔跑
-- 😴 **Lay** - 躺卧
-- 🍽️ **Eat** - 进食
+| 序号 | 行为名称 | 描述 |
+|------|---------|------|
+| 1 | **Stand** | 站立姿势 |
+| 2 | **Walk** | 缓慢行走 |
+| 3 | **Run** | 快速奔跑 |
+| 4 | **Lay** | 躺卧休息 |
+| 5 | **Eat** | 进食行为 |
 
 ## 📦 安装配置
 
@@ -37,6 +39,10 @@ conda create -n animal_action python=3.8
 conda activate animal_action
 
 # 安装 PyTorch (根据 CUDA 版本选择)
+# CPU only:
+pip install torch==1.7.0 torchvision==0.8.0 torchaudio==0.7.0
+
+# GPU (CUDA 11.0):
 pip install torch==1.7.0+cu110 torchvision==0.8.0+cu110 torchaudio==0.7.0 -f https://download.pytorch.org/whl/torch_stable.html
 
 # 安装其他依赖
@@ -49,7 +55,7 @@ pip install -r requirements.txt
 
 克隆 YOLOX 到项目目录：
 ```bash
-cd yolox
+cd F:\pig_action_recognition\Animal_Action\yolox
 git clone https://github.com/Megvii-BaseDetection/YOLOX.git
 pip install -e .
 ```
@@ -64,7 +70,7 @@ pip install -e .
 | **骨架关键点检测** | [下载](https://pan.baidu.com/s/10CWV0Qrbn69XXRjygnSdbA) | nwtr |
 | **行为识别模型** | [下载](https://pan.baidu.com/s/188_0wvfiKCQKOCYshb-58g) | 5ai5 |
 
-> 💡 百度网盘链接有效期有限，如遇失效请通知维护者更新。
+> 💡 **提示**: 百度网盘链接有效期有限，如遇失效请通知维护者更新。
 
 ## 🚀 使用指南
 
@@ -82,11 +88,14 @@ python tools/top_down_video_det.py \
 ```
 
 **参数说明：**
-- `-n`: YOLOX 模型类型 (yolox-s / yolox-l)
-- `--path`: 输入视频文件路径
-- `-c`: YOLOX-S 预训练权重路径
-- `-pose`: HRNet 骨架检测权重路径
-- `--save_result`: 保存识别结果视频和图像
+| 参数 | 说明 | 默认值 |
+|------|------|--------|
+| `-n` | YOLOX 模型类型 (yolox-s / yolox-l) | yolox-s |
+| `--path` | 输入视频文件路径 | - |
+| `-c` | YOLOX-S 预训练权重路径 | - |
+| `-pose` | HRNet 骨架检测权重路径 | - |
+| `--save_result` | 保存识别结果视频和图像 | False |
+| `--device` | 计算设备 (cpu / gpu) | gpu |
 
 **示例：**
 ```bash
@@ -116,20 +125,27 @@ python train.py
 ```
 Animal_Action/
 ├── Actionsrecognition/      # ST-GCN 行为识别模块
-│   ├── Models.py           # 模型定义
+│   ├── Models.py           # 模型定义 (TwoStreamSpatialTemporalGraph)
 │   ├── Utils.py            # 工具函数
 │   └── train.py            # 训练脚本
 ├── Track/                   # 跟踪模块
 │   ├── Tracker.cpython-38.pyc
-│   └── iou_matching.py     # IOU 匹配算法
+│   ├── iou_matching.py     # IOU 匹配算法
+│   ├── kalman_filter.py    # 卡尔曼滤波
+│   └── linear_assignment.py# 线性分配问题求解
 ├── exps/                    # YOLOX 实验配置
-├── mmpose/                  # MMPose 姿态估计框架
+├── mmpose/                  # MMPose 姿态估计框架 (OpenMMLab)
 ├── pose/                    # HRNet 骨架检测
+│   ├── hrnet_w32_ap10k_256_256.py  # HRNet-W32 配置
+│   └── pose_utils.py       # 姿态工具函数
 ├── tools/                   # 工具脚本
 │   └── top_down_video_det.py  # 视频检测主程序
-├── yolox/                   # YOLOX 目标检测
+├── yolox/                   # YOLOX 目标检测框架
 ├── ckpt/                    # 预训练模型权重 (不提交到 git)
+│   └── tsstg-model.pth     # ST-GCN 行为识别模型
 ├── YOLOX_outputs/           # 训练输出 (不提交到 git)
+├── build/                   # 编译产物 (不提交到 git)
+├── .gitignore               # Git 忽略规则
 ├── README.md                # 本文档
 └── requirements.txt         # Python 依赖列表
 ```
@@ -143,26 +159,52 @@ graph LR
     A[输入视频] --> B[YOLOX 检测]
     B --> C{动物区域提取}
     C --> D[HRNet 骨架估计]
-    D --> E[ST-GCN 时序分析]
-    E --> F[行为分类结果]
+    D --> E[多帧时序拼接]
+    E --> F[ST-GCN 时空图卷积]
+    F --> G[行为分类 Softmax]
+    G --> H[输出结果]
 ```
 
 ### 核心组件
 
-1. **YOLOX-S** (目标检测)
-   - 单阶段目标检测器
-   - mAP: ~50% on COCO
-   - 速度：~70 FPS on T4 GPU
+#### 1. YOLOX-S (目标检测)
+- **类型**: Anchor-free, single-stage object detector
+- **mAP@0.5**: ~50% on COCO
+- **速度**: ~70 FPS on T4 GPU
+- **特点**: 轻量级，适合实时检测
 
-2. **HRNet-W32** (姿态估计)
-   - 高分辨率网络架构
-   - AP10K 数据集预训练
-   - 精度：90+ AP on AP10K
+#### 2. HRNet-W32 (姿态估计)
+- **架构**: High-Resolution Network with 32 channels
+- **数据集**: AP10K (Animal Pose 10K)
+- **AP (Skeleton)**: ~92% on AP10K
+- **关键点数量**: 17 个猪身体关键点
 
-3. **ST-GCN** (行为识别)
-   - 时空图卷积网络
-   - 支持多帧时序建模
-   - 基于骨架的运动特征提取
+#### 3. ST-GCN (行为识别)
+- **模型**: Two-Stream Spatial Temporal Graph Convolutional Network
+- **输入**: 
+  - Skeleton points: `(T, V, C)` = (时间步，关节点，坐标 + 置信度)
+  - Motion features: 相邻帧的位移向量
+- **输出**: 5 类行为概率分布
+
+### 数据预处理流程
+
+```python
+# 1. 骨架关键点归一化到图像尺寸
+pts[:, :, :2] = normalize_points_with_size(pts[:, :, :2], width, height)
+
+# 2. 缩放至标准范围 [-1, 1]
+pts[:, :, :2] = scale_pose(pts[:, :, :2])
+
+# 3. 添加质心特征 (额外通道)
+center = (pts[:, 3, :] + pts[:, 4, :]) / 2
+pts = np.concatenate((pts, center), axis=1)
+
+# 4. 计算运动向量
+motion = pts[:, :, 1:, :] - pts[:, :, :-1, :]
+
+# 5. 转换为 PyTorch Tensor (N, C, T, V)
+pts_tensor = torch.tensor(pts).permute(0, 3, 1, 2)
+```
 
 ## 📊 性能指标
 
@@ -180,31 +222,45 @@ graph LR
 - 减小 batch size
 - 降低输入分辨率
 - 使用更大显存的 GPU
+- 使用 `--device cpu` 进行 CPU 推理（较慢）
 
 ### Q2: 检测不到动物？
 
 **检查项：**
-- 确认 YOLOX 权重已正确下载
-- 检查视频质量（光照、清晰度）
-- 调整检测阈值参数
+- ✅ 确认 YOLOX 权重已正确下载并指定路径
+- ✅ 检查视频质量（光照、清晰度）
+- ✅ 调整检测阈值参数（在代码中配置）
 
 ### Q3: 行为识别准确率不高？
 
 **建议：**
-- 增加训练数据量
-- 延长 ST-GCN 时序窗口
-- 微调预训练模型
+- 📈 增加训练数据量（更多样化的猪行为样本）
+- ⏱️ 延长 ST-GCN 时序窗口（增加帧数）
+- 🎯 微调预训练模型（fine-tune on your dataset）
+- 🔧 调整数据增强策略
+
+### Q4: 安装 mmcv 失败？
+
+**解决方案：**
+```bash
+# 方法 1: 使用预编译 wheel
+pip install mmcv==1.3.0 -f https://download.openmmlab.com/mmcv/dist/cpu/torch1.7/cu110/index.html
+
+# 方法 2: 从源码安装（需要 CUDA 开发环境）
+pip install mmcv --global-option=build_ext --global-option="-I/usr/local/cuda/include" --global-option="-L/usr/local/cuda/lib64"
+```
 
 ## 📚 引用参考
 
 本项目基于以下开源项目构建：
 
-| 项目 | 链接 |
-|------|------|
-| **YOLOX** | [Megvii-BaseDetection/YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) |
-| **AP-10K** | [AlexTheBad/AP-10K](https://github.com/AlexTheBad/AP-10K) |
-| **ST-GCN** | [yysijie/st-gcn](https://github.com/yysijie/st-gcn) |
-| **Human Falling Detect** | [GajuuzZ/Human-Falling-Detect-Tracks](https://github.com/GajuuzZ/Human-Falling-Detect-Tracks) |
+| 项目 | 链接 | 用途 |
+|------|------|------|
+| **YOLOX** | [Megvii-BaseDetection/YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) | 目标检测 |
+| **AP-10K** | [AlexTheBad/AP-10K](https://github.com/AlexTheBad/AP-10K) | 动物姿态数据集 |
+| **ST-GCN** | [yysijie/st-gcn](https://github.com/yysijie/st-gcn) | 时空图卷积网络 |
+| **MMPose** | [open-mmlab/mmpose](https://github.com/open-mmlab/mmpose) | 姿态估计框架 |
+| **Human Falling Detect** | [GajuuzZ/Human-Falling-Detect-Tracks](https://github.com/GajuuzZ/Human-Falling-Detect-Tracks) | 人类跌倒检测参考 |
 
 ## 📄 许可证
 
